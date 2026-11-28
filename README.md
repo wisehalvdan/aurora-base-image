@@ -18,8 +18,9 @@ application launcher to register your PlayStation.
 
 Connect the G7 Pro 8K over USB or with its 2.4 GHz receiver. Use XInput mode.
 If you need to switch modes, hold **View + Menu** for two seconds. Aurora ships
-the `xpad` kernel driver for XInput. The image includes a USB quirk for wired
-units that identify as `3537:1034` and immediately drop out of XInput mode.
+the `xpad` kernel driver for XInput. The image includes a USB quirk for units
+that identify as `3537:1032`, `3537:1033` or `3537:1034` and immediately drop
+out of XInput mode.
 [GameSir manual](https://gamesir.com/support/manuals/gamesir-g7-pro-aimlabs-edition) ·
 [USB workaround](https://github.com/broroeror/gamesir-linux-tools/issues/44)
 

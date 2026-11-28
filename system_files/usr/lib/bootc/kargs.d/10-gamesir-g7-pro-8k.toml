@@ -1,3 +1,7 @@
-# Use the Windows-style USB configuration request for the wired XInput ID.
+# Use the Windows-style USB configuration request for the XInput IDs that
+# otherwise fail Linux's first setup request and drop out of XInput mode.
+#   3537:1032  Royal2 edition, wired (same unit as 1033; not tested wired)
+#   3537:1033  Royal2 edition, 2.4 GHz receiver (verified: "can't set config #1")
+#   3537:1034  newer plain black units, wired
 # https://github.com/broroeror/gamesir-linux-tools/issues/44
-kargs = ["usbcore.quirks=3537:1034:r"]
+kargs = ["usbcore.quirks=3537:1032:r,3537:1033:r,3537:1034:r"]
