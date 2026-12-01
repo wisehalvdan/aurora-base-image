@@ -9,6 +9,12 @@ Personal Aurora DX images, built from one Containerfile:
 
 Shared changes go in `build_files/shared/`, per-machine changes in `build_files/variants/`, config files in `system_files/`.
 
+## Iosevka fonts
+
+Both images include **Iosevka**, **Iosevka Term**, and **Iosevka Fixed**
+system-wide. Select the family you prefer in your editor or terminal's font
+settings. [Iosevka](https://typeof.net/Iosevka/)
+
 ## GameSir G7 Pro 8K and Chiaki-ng
 
 Both images preinstall Chiaki-ng from Flathub on startup. Open it from the
