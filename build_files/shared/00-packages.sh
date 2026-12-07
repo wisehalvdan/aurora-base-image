@@ -12,4 +12,6 @@ dnf5 install -y \
     tio
 
 systemctl enable podman.socket
+# Remote login and Rex remote hosts (ssh://user@machine) need the SSH server.
+systemctl enable sshd.service
 systemctl --global enable aurora-brew-bundle.service

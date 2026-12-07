@@ -73,6 +73,14 @@ The Space shortcut is applied at login to accounts that have no saved Dolphin
 shortcut or toolbar changes yet. On an account that already has them, assign
 Space to **Quick Preview** under **Context Menu Actions** in the same dialog.
 
+## SSH server
+
+Both images start the OpenSSH server at boot, and the firewall allows SSH.
+Password login is enabled, as in the Fedora default. To allow keys only,
+add a file such as `/etc/ssh/sshd_config.d/10-keys-only.conf` containing
+`PasswordAuthentication no`, then run `sudo systemctl reload sshd`. To turn
+the server off on one machine, run `sudo systemctl disable --now sshd`.
+
 ## Rex server
 
 Both images include the Rex server and CLI from the signed upstream `preview`
