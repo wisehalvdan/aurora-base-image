@@ -161,7 +161,13 @@ sudo usermod -aG wireshark "$USER"
 
 **Flatpaks** listed in `system_files/usr/share/flatpak/preinstall.d/` install on first boot.
 
-**Homebrew packages** listed in `system_files/usr/share/aurora-base-image/Brewfile` are installed once, after first login:
+The first desktop login of Aurora's Homebrew owner (UID 1000) starts the
+image's **Homebrew package** installation in the background. If Homebrew or the
+network is unavailable, it retries every five minutes during the session.
+Once the bundle succeeds, later logins skip it. View installation progress with
+`journalctl --user -u aurora-brew-bundle.service -b`.
+
+To apply an updated Brewfile manually, run
 
 ```bash
 brew bundle --file=/usr/share/aurora-base-image/Brewfile

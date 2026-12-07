@@ -1,4 +1,4 @@
-# Install after first login: brew bundle --file=/usr/share/aurora-base-image/Brewfile
+# Installed by aurora-brew-bundle.service on first desktop login.
 brew "atuin"
 brew "jq"
 brew "age"
