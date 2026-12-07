@@ -1,0 +1,2 @@
+# Match the MX Master 3 input node over Unifying, using its own input ID.
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ENV{ID_INPUT_MOUSE}=="1", ATTRS{id/bustype}=="0003", ATTRS{id/vendor}=="046d", ATTRS{id/product}=="4082", TAG+="uaccess"

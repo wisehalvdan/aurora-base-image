@@ -42,6 +42,23 @@ In Chiaki-ng, use **Settings → Controllers → Change Controller Mapping** to 
 PlayStation controls such as the touchpad click to the GameSir.
 [Chiaki-ng controller guide](https://chiaki-ng.github.io/chiaki-ng/setup/controlling/#using-a-non-playstation-controller-with-chiaki-ng)
 
+## MX Master 3 pinch zoom
+
+Both images include an opt-in helper for the Logitech MX Master 3 over its
+Unifying receiver. Hold **Back** and turn the main wheel to send a touchpad
+pinch to the app under the pointer. Apps with native pinch support, such as
+Firefox and recent Okular releases, can use it.
+
+1. In Solaar, set **Key/Button Diversion → Back Button → Regular**. If you use
+   a different mouse manager, release any remapping it applies to Back.
+2. Run `mx-master-pinch --check` to verify device access, then enable the
+   helper with `systemctl --user enable --now mx-master-pinch.service`.
+
+The service follows the desktop session and waits for the mouse after a
+disconnect. To turn it off, run
+`systemctl --user disable --now mx-master-pinch.service`. You can then choose
+a different Back button diversion in Solaar.
+
 ## Rex server
 
 Both images include the Rex server and CLI from the signed upstream `preview`
