@@ -42,3 +42,7 @@ IsRuntime=false
 [Flatpak Preinstall it.mijorus.gearlever]
 Branch=stable
 IsRuntime=false
+
+[Flatpak Preinstall org.gnome.NautilusPreviewer]
+Branch=stable
+IsRuntime=false

@@ -59,6 +59,20 @@ disconnect. To turn it off, run
 `systemctl --user disable --now mx-master-pinch.service`. You can then choose
 a different Back button diversion in Solaar.
 
+## Quick file preview in Dolphin
+
+Both images preinstall **GNOME Sushi** from Flathub on startup. Select a file
+in Dolphin and press **Space** to preview it; press Space again to close the
+preview. **Quick Preview** also appears in the right-click menu.
+[Flathub](https://flathub.org/apps/org.gnome.NautilusPreviewer)
+
+Space no longer toggles Dolphin's selection mode. Assign it another key in
+**Settings → Configure Keyboard Shortcuts** if you use it.
+
+The Space shortcut is applied at login to accounts that have no saved Dolphin
+shortcut or toolbar changes yet. On an account that already has them, assign
+Space to **Quick Preview** under **Context Menu Actions** in the same dialog.
+
 ## Rex server
 
 Both images include the Rex server and CLI from the signed upstream `preview`
