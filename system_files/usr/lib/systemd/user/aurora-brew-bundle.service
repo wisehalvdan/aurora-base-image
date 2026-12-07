@@ -1,0 +1,18 @@
+[Unit]
+Description=Install the Aurora image's Homebrew packages
+PartOf=graphical-session.target
+# Aurora's brew-setup.service assigns the shared prefix to UID 1000.
+ConditionUser=1000
+ConditionPathExists=!%S/aurora-base-image/brew-bundle-installed
+
+[Service]
+Type=exec
+StateDirectory=aurora-base-image
+Environment=PATH=/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin
+Environment=HOMEBREW_NO_ENV_HINTS=1
+ExecStart=/bin/sh -ec '/home/linuxbrew/.linuxbrew/bin/brew bundle install --no-upgrade --file=/usr/share/aurora-base-image/Brewfile && touch "$STATE_DIRECTORY/brew-bundle-installed"'
+Restart=on-failure
+RestartSec=5min
+
+[Install]
+WantedBy=graphical-session.target

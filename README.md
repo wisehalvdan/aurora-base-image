@@ -42,6 +42,45 @@ In Chiaki-ng, use **Settings → Controllers → Change Controller Mapping** to 
 PlayStation controls such as the touchpad click to the GameSir.
 [Chiaki-ng controller guide](https://chiaki-ng.github.io/chiaki-ng/setup/controlling/#using-a-non-playstation-controller-with-chiaki-ng)
 
+## MX Master 3 pinch zoom
+
+Both images include an opt-in helper for the Logitech MX Master 3 over its
+Unifying receiver. Hold **Back** and turn the main wheel to send a touchpad
+pinch to the app under the pointer. Apps with native pinch support, such as
+Firefox and recent Okular releases, can use it.
+
+1. In Solaar, set **Key/Button Diversion → Back Button → Regular**. If you use
+   a different mouse manager, release any remapping it applies to Back.
+2. Run `mx-master-pinch --check` to verify device access, then enable the
+   helper with `systemctl --user enable --now mx-master-pinch.service`.
+
+The service follows the desktop session and waits for the mouse after a
+disconnect. To turn it off, run
+`systemctl --user disable --now mx-master-pinch.service`. You can then choose
+a different Back button diversion in Solaar.
+
+## Quick file preview in Dolphin
+
+Both images preinstall **GNOME Sushi** from Flathub on startup. Select a file
+in Dolphin and press **Space** to preview it; press Space again to close the
+preview. **Quick Preview** also appears in the right-click menu.
+[Flathub](https://flathub.org/apps/org.gnome.NautilusPreviewer)
+
+Space no longer toggles Dolphin's selection mode. Assign it another key in
+**Settings → Configure Keyboard Shortcuts** if you use it.
+
+The Space shortcut is applied at login to accounts that have no saved Dolphin
+shortcut or toolbar changes yet. On an account that already has them, assign
+Space to **Quick Preview** under **Context Menu Actions** in the same dialog.
+
+## SSH server
+
+Both images start the OpenSSH server at boot, and the firewall allows SSH.
+Password login is enabled, as in the Fedora default. To allow keys only,
+add a file such as `/etc/ssh/sshd_config.d/10-keys-only.conf` containing
+`PasswordAuthentication no`, then run `sudo systemctl reload sshd`. To turn
+the server off on one machine, run `sudo systemctl disable --now sshd`.
+
 ## Rex server
 
 Both images include the Rex server and CLI from the signed upstream `preview`
@@ -161,7 +200,13 @@ sudo usermod -aG wireshark "$USER"
 
 **Flatpaks** listed in `system_files/usr/share/flatpak/preinstall.d/` install on first boot.
 
-**Homebrew packages** listed in `system_files/usr/share/aurora-base-image/Brewfile` are installed once, after first login:
+The first desktop login of Aurora's Homebrew owner (UID 1000) starts the
+image's **Homebrew package** installation in the background. If Homebrew or the
+network is unavailable, it retries every five minutes during the session.
+Once the bundle succeeds, later logins skip it. View installation progress with
+`journalctl --user -u aurora-brew-bundle.service -b`.
+
+To apply an updated Brewfile manually, run
 
 ```bash
 brew bundle --file=/usr/share/aurora-base-image/Brewfile

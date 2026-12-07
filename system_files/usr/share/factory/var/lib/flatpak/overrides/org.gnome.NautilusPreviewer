@@ -1,0 +1,4 @@
+# The Flatpak only reads the home directory by default. Let it preview files
+# on other drives and removable media too.
+[Context]
+filesystems=host:ro;

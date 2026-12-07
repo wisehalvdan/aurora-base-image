@@ -1,0 +1,324 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: Apache-2.0
+"""Convert Back + vertical wheel on the MX Master 3 into a touchpad pinch."""
+
+import argparse
+from contextlib import closing
+import errno
+import logging
+import math
+import select
+import signal
+import time
+
+import pyudev
+from evdev import AbsInfo, InputDevice, UInput, ecodes as ev
+
+
+LOG = logging.getLogger("mx-master-pinch")
+BACK_BUTTONS = {ev.BTN_SIDE, ev.BTN_BACK}
+VERTICAL_WHEEL = {ev.REL_WHEEL, ev.REL_WHEEL_HI_RES}
+FRAME_INTERVAL = 0.012
+PINCH_IDLE = 0.28
+UNITS_PER_MM = 32
+WIDTH = 120 * UNITS_PER_MM
+HEIGHT = 72 * UNITS_PER_MM
+INITIAL_HALF_GAP = 15 * UNITS_PER_MM
+MIN_HALF_GAP = 5 * UNITS_PER_MM
+MAX_HALF_GAP = 44 * UNITS_PER_MM
+MAX_FRAME_MOVEMENT = 42
+ZOOM_PER_NOTCH = math.log(1.10)
+PHYS = "mx-master-pinch"
+
+
+def find_mouse(context):
+    """Match the Logitech input device, whose parent USB ID is the receiver's."""
+    for device in context.list_devices(subsystem="input", ID_INPUT_MOUSE="1"):
+        if not device.sys_name.startswith("event") or not device.device_node:
+            continue
+        parent = device.parent
+        if parent is None:
+            continue
+        attrs = parent.attributes
+        if (
+            attrs.get("id/vendor") == b"046d"
+            and attrs.get("id/product") == b"4082"
+            and attrs.get("id/bustype") == b"0003"
+        ):
+            return device.device_node
+    return None
+
+
+def virtual_mouse(mouse, capabilities):
+    return UInput(
+        {kind: capabilities[kind] for kind in (ev.EV_KEY, ev.EV_REL, ev.EV_MSC) if kind in capabilities},
+        name=mouse.name,
+        vendor=mouse.info.vendor,
+        product=mouse.info.product,
+        version=mouse.info.version,
+        bustype=ev.BUS_VIRTUAL,
+        phys=f"{PHYS}/pointer",
+        input_props=mouse.input_props(),
+    )
+
+
+def virtual_touchpad():
+    def axis(code, maximum, resolution=0):
+        return code, AbsInfo(0, 0, maximum, 0, 0, resolution)
+
+    return UInput(
+        {
+            ev.EV_KEY: [ev.BTN_LEFT, ev.BTN_TOUCH, ev.BTN_TOOL_FINGER, ev.BTN_TOOL_DOUBLETAP],
+            ev.EV_ABS: [
+                axis(ev.ABS_X, WIDTH, UNITS_PER_MM),
+                axis(ev.ABS_Y, HEIGHT, UNITS_PER_MM),
+                axis(ev.ABS_MT_SLOT, 1),
+                axis(ev.ABS_MT_TRACKING_ID, 65535),
+                axis(ev.ABS_MT_POSITION_X, WIDTH, UNITS_PER_MM),
+                axis(ev.ABS_MT_POSITION_Y, HEIGHT, UNITS_PER_MM),
+            ],
+        },
+        name="MX Master Pinch Touchpad",
+        vendor=0x046D,
+        product=0x505A,
+        bustype=ev.BUS_VIRTUAL,
+        phys=f"{PHYS}/touchpad",
+        input_props=[ev.INPUT_PROP_POINTER, ev.INPUT_PROP_BUTTONPAD],
+    )
+
+
+class Pinch:
+    def __init__(self, touchpad):
+        self.touchpad = touchpad
+        self.deadline = None
+        self.idle_at = 0
+        self.half_gap = None
+        self.pending = 0.0
+        self.prime = 0
+        self.prime_direction = 0
+        self.tracking_id = 0
+
+    def add_scroll(self, units, now):
+        if not units:
+            return
+        self.pending = max(-2.0, min(2.0, self.pending + units / 120 * ZOOM_PER_NOTCH))
+        if self.deadline is None or self.deadline == self.idle_at:
+            self.deadline = now
+        self.idle_at = now + PINCH_IDLE
+
+    def update(self, now):
+        if self.deadline is None or now < self.deadline:
+            return
+        self.deadline = now + FRAME_INTERVAL
+        if abs(self.pending) < 0.0005:
+            self.pending = 0.0
+            if self.half_gap is None or now >= self.idle_at:
+                self.end()
+            else:
+                self.deadline = self.idle_at
+        elif self.half_gap is None:
+            self.prime = 2
+            self.prime_direction = 1 if self.pending > 0 else -1
+            self.position(INITIAL_HALF_GAP)
+        elif self.prime:
+            # Move the contacts in opposite directions far enough for libinput
+            # to recognize a pinch. Subsequent frames apply the wheel delta.
+            self.position(self.half_gap + self.prime_direction * MAX_FRAME_MOVEMENT)
+            self.prime -= 1
+        else:
+            target = round(self.half_gap * math.exp(self.pending))
+            if target == self.half_gap:
+                self.pending = 0.0
+                return
+            movement = max(-MAX_FRAME_MOVEMENT, min(MAX_FRAME_MOVEMENT, target - self.half_gap))
+            next_gap = max(MIN_HALF_GAP, min(MAX_HALF_GAP, self.half_gap + movement))
+            if next_gap == self.half_gap:
+                self.lift_contacts()
+            else:
+                self.pending -= math.log(next_gap / self.half_gap)
+                self.position(next_gap)
+
+    def position(self, half_gap):
+        pad = self.touchpad
+        starting = self.half_gap is None
+        if starting:
+            pad.write(ev.EV_KEY, ev.BTN_TOUCH, 1)
+            pad.write(ev.EV_KEY, ev.BTN_TOOL_DOUBLETAP, 1)
+        for slot, x in enumerate((WIDTH // 2 - half_gap, WIDTH // 2 + half_gap)):
+            pad.write(ev.EV_ABS, ev.ABS_MT_SLOT, slot)
+            if starting:
+                self.tracking_id = self.tracking_id % 65535 + 1
+                pad.write(ev.EV_ABS, ev.ABS_MT_TRACKING_ID, self.tracking_id)
+                pad.write(ev.EV_ABS, ev.ABS_MT_POSITION_Y, HEIGHT // 2)
+            pad.write(ev.EV_ABS, ev.ABS_MT_POSITION_X, x)
+        pad.write(ev.EV_ABS, ev.ABS_X, WIDTH // 2 - half_gap)
+        pad.write(ev.EV_ABS, ev.ABS_Y, HEIGHT // 2)
+        pad.syn()
+        self.half_gap = half_gap
+
+    def lift_contacts(self):
+        if self.half_gap is None:
+            return
+        pad = self.touchpad
+        pad.write(ev.EV_KEY, ev.BTN_TOUCH, 0)
+        pad.write(ev.EV_KEY, ev.BTN_TOOL_DOUBLETAP, 0)
+        for slot in (0, 1):
+            pad.write(ev.EV_ABS, ev.ABS_MT_SLOT, slot)
+            pad.write(ev.EV_ABS, ev.ABS_MT_TRACKING_ID, -1)
+        pad.syn()
+        self.half_gap = None
+
+    def end(self):
+        self.lift_contacts()
+        self.pending = 0.0
+        self.deadline = None
+
+
+class MouseRelay:
+    def __init__(self, mouse, pointer, pinch):
+        self.mouse = mouse
+        self.pointer = pointer
+        self.pinch = pinch
+        self.back_down = set()
+        self.forwarded_keys = set()
+        self.frame = []
+        self.dropped = False
+
+    def receive(self, event):
+        if event.type == ev.EV_SYN:
+            if event.code == ev.SYN_DROPPED:
+                self.frame.clear()
+                self.dropped = True
+            elif event.code == ev.SYN_REPORT:
+                if self.dropped:
+                    self.resync()
+                else:
+                    self.forward_frame(time.monotonic())
+                self.frame.clear()
+        elif not self.dropped:
+            self.frame.append(event)
+
+    def resync(self):
+        self.pinch.end()
+        active = set(self.mouse.active_keys())
+        self.back_down = active & BACK_BUTTONS
+        pointer_keys = active - BACK_BUTTONS
+        for key in self.forwarded_keys ^ pointer_keys:
+            self.pointer.write(ev.EV_KEY, key, int(key in pointer_keys))
+        self.pointer.syn()
+        self.forwarded_keys = pointer_keys
+        self.dropped = False
+
+    def forward_frame(self, now):
+        low_res_units = high_res_units = 0
+        high_res_seen = False
+        forwarded = False
+        for event in self.frame:
+            if event.type == ev.EV_KEY and event.code in BACK_BUTTONS:
+                if event.value == 1:
+                    self.back_down.add(event.code)
+                elif event.value == 0:
+                    self.back_down.discard(event.code)
+                    if not self.back_down:
+                        self.pinch.end()
+                        low_res_units = high_res_units = 0
+                        high_res_seen = False
+            elif self.back_down and event.type == ev.EV_REL and event.code in VERTICAL_WHEEL:
+                if event.code == ev.REL_WHEEL_HI_RES:
+                    high_res_units += event.value
+                    high_res_seen = True
+                else:
+                    low_res_units += event.value * 120
+            else:
+                self.pointer.write_event(event)
+                forwarded = True
+                if event.type == ev.EV_KEY:
+                    if event.value == 1:
+                        self.forwarded_keys.add(event.code)
+                    elif event.value == 0:
+                        self.forwarded_keys.discard(event.code)
+        if forwarded:
+            self.pointer.syn()
+        self.pinch.add_scroll(high_res_units if high_res_seen else low_res_units, now)
+
+
+def relay_mouse(mouse, pointer, pinch):
+    relay = MouseRelay(mouse, pointer, pinch)
+    while True:
+        now = time.monotonic()
+        timeout = None if pinch.deadline is None else max(0.0, pinch.deadline - now)
+        readable, _, _ = select.select([mouse], [], [], timeout)
+        if readable:
+            try:
+                events = list(mouse.read())
+            except BlockingIOError:
+                events = ()
+            for event in events:
+                relay.receive(event)
+        pinch.update(time.monotonic())
+
+
+def attach(path):
+    with closing(InputDevice(path)) as mouse:
+        caps = mouse.capabilities(absinfo=False)
+        if not BACK_BUTTONS.intersection(caps.get(ev.EV_KEY, ())) or not VERTICAL_WHEEL.intersection(
+            caps.get(ev.EV_REL, ())
+        ):
+            raise OSError(errno.ENODEV, "expected a Back button and vertical wheel", path)
+        if mouse.active_keys():
+            return
+        with virtual_mouse(mouse, caps) as pointer, virtual_touchpad() as touchpad:
+            # Open both outputs before taking the real mouse, so startup errors
+            # leave normal input available. Device close releases the grab.
+            mouse.grab()
+            if mouse.active_keys():
+                return
+            LOG.info("Listening to %s (%s)", mouse.name, path)
+            pinch = Pinch(touchpad)
+            try:
+                relay_mouse(mouse, pointer, pinch)
+            finally:
+                pinch.end()
+
+
+def stop(_signal, _frame):
+    raise SystemExit(0)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="report whether the mouse and uinput are accessible")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    context = pyudev.Context()
+    if args.check:
+        path = find_mouse(context)
+        if path is None:
+            parser.exit(1, "MX Master 3 Unifying input device not found\n")
+        try:
+            with closing(InputDevice(path)) as mouse, open("/dev/uinput", "wb"):
+                print(f"{mouse.name}: {path} and /dev/uinput are accessible")
+        except OSError as error:
+            parser.exit(1, f"{error}\n")
+        return
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    previous_status = None
+    while True:
+        path = find_mouse(context)
+        status = "Waiting for an MX Master 3 on a Unifying receiver"
+        if path:
+            try:
+                attach(path)
+            except OSError as error:
+                status = f"Waiting to attach to {path}: {error}"
+            else:
+                status = f"Waiting for mouse buttons to be released on {path}"
+        if status != previous_status:
+            LOG.info(status)
+            previous_status = status
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,12 @@
+<!DOCTYPE gui>
+<!-- Seed for ~/.local/share/kxmlgui5/dolphin/dolphinui.rc, copied by
+     aurora-dolphin-quick-preview.service. Keep version below Dolphin's own
+     dolphinui.rc version: KXMLGUI then merges these shortcuts into its
+     built-in layout. An equal or higher version would replace the whole
+     layout with this file and leave Dolphin without menus or toolbars. -->
+<gui name="dolphin" version="1">
+ <ActionProperties scheme="Default">
+  <Action name="servicemenu_quick-preview.desktop::preview" shortcut="Space"/>
+  <Action name="toggle_selection_mode" shortcut=""/>
+ </ActionProperties>
+</gui>

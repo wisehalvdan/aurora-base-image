@@ -1,0 +1,11 @@
+[Unit]
+Description=Seed Dolphin's Space shortcut for Quick Preview
+# Leave an existing Dolphin shortcut and toolbar configuration alone.
+ConditionPathExists=!%h/.local/share/kxmlgui5/dolphin/dolphinui.rc
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/install -Dm644 /usr/share/aurora-base-image/dolphinui.rc %h/.local/share/kxmlgui5/dolphin/dolphinui.rc
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=MX Master 3 Back and wheel pinch zoom
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/mx-master-pinch
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
