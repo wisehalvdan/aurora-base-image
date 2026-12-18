@@ -81,6 +81,19 @@ add a file such as `/etc/ssh/sshd_config.d/10-keys-only.conf` containing
 `PasswordAuthentication no`, then run `sudo systemctl reload sshd`. To turn
 the server off on one machine, run `sudo systemctl disable --now sshd`.
 
+## Ardia browser
+
+Both images include [Ardia](https://ardia.dev), a Chromium-based browser with
+an Arc-style sidebar and uBlock Origin built in, from the signed upstream
+`stable` RPM repository. Open it from the application launcher. To make it the
+default browser, choose it in **System Settings → Default Applications → Web
+browser**.
+
+Updates arrive through image rebuilds; the repository is disabled outside the
+build transaction. Because the RPM package manager owns the install, Ardia's built-in updater
+leaves it alone.
+[Linux install docs](https://ardia.dev/docs/linux)
+
 ## Rex server
 
 Both images include the Rex server and CLI from the signed upstream `preview`
