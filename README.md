@@ -28,7 +28,7 @@ the `xpad` kernel driver for XInput. The image includes a USB quirk for units
 that identify as `3537:1032`, `3537:1033` or `3537:1034` and immediately drop
 out of XInput mode.
 [GameSir manual](https://gamesir.com/support/manuals/gamesir-g7-pro-aimlabs-edition) ·
-[USB workaround](https://github.com/broroeror/gamesir-linux-tools/issues/44)
+[USB workaround](https://github.com/broroeror/deadband/issues/44)
 
 Both images include **Deadband**, an open-source Linux app for configuring
 GameSir controllers. With the G7 Pro 8K in XInput mode, open Deadband from the
@@ -36,7 +36,7 @@ application launcher to adjust button assignments, sticks, triggers, lighting,
 and polling rate where supported by your controller. The included udev rule
 grants device access to the logged-in desktop user. Run `deadband --doctor` to
 check detection and permissions.
-[Deadband documentation](https://github.com/broroeror/gamesir-linux-tools/tree/v0.7.0)
+[Deadband documentation](https://github.com/broroeror/deadband/tree/v0.7.0)
 
 In Chiaki-ng, use **Settings → Controllers → Change Controller Mapping** to map
 PlayStation controls such as the touchpad click to the GameSir.

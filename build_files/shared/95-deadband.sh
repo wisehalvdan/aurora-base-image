@@ -4,7 +4,7 @@
 set -ouex pipefail
 
 version=0.7.0
-source_sha256=bb26745a93b4ded48d008c704c67cd814747a8309b094c9f54ecf2f5a1f66474
+source_sha256=776e421ec07547909fd8d6eee7ee59beaa419604185733e0129f0643f0e9dc6b
 work_dir="$(mktemp -d)"
 trap 'rm -rf "$work_dir"' EXIT
 
@@ -12,10 +12,10 @@ dnf5 install -y libusb1 python3-hidapi python3-pyside6
 
 curl --fail --location --retry 3 \
     --output "$work_dir/deadband.tar.gz" \
-    "https://codeload.github.com/broroeror/gamesir-linux-tools/tar.gz/refs/tags/v${version}"
+    "https://codeload.github.com/broroeror/deadband/tar.gz/refs/tags/v${version}"
 printf '%s  %s\n' "$source_sha256" "$work_dir/deadband.tar.gz" | sha256sum --check -
 tar -xzf "$work_dir/deadband.tar.gz" -C "$work_dir" --no-same-owner
-cd "$work_dir/gamesir-linux-tools-${version}"
+cd "$work_dir/deadband-${version}"
 
 app_dir=/usr/share/deadband
 install -d "$app_dir"
