@@ -9,6 +9,16 @@ Personal Aurora DX images, built from one Containerfile:
 
 Shared changes go in `build_files/shared/`, per-machine changes in `build_files/variants/`, config files in `system_files/`.
 
+## Wake-on-LAN
+
+The NVIDIA desktop image enables wake on magic packets by default for wired
+Ethernet. NetworkManager applies this setting to profiles with Wake-on-LAN
+set to `default`. Explicit profile settings take precedence. The Intel laptop
+image keeps Aurora's defaults.
+
+Enable Wake-on-LAN in the desktop firmware as well. To check the active
+setting, run `sudo ethtool <interface>` and look for `Wake-on: g`.
+
 ## Iosevka fonts
 
 Both images include **Iosevka**, **Iosevka Term**, and **Iosevka Fixed**
