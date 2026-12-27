@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=WinBox
+GenericName=MikroTik Router Manager
+Comment=Manage MikroTik RouterOS devices
+Exec=/usr/bin/winbox
+Icon=/usr/lib/winbox/assets/img/winbox.png
+Terminal=false
+Categories=Network;RemoteAccess;
+Keywords=MikroTik;RouterOS;Router;
+StartupWMClass=WinBox
