@@ -9,6 +9,27 @@ Personal Aurora DX images, built from one Containerfile:
 
 Shared changes go in `build_files/shared/`, per-machine changes in `build_files/variants/`, config files in `system_files/`.
 
+## Hotspot login detection
+
+Both images use [NeverSSL](http://neverssl.com/) for NetworkManager's captive
+portal check. The check uses plain HTTP so a hotspot can redirect it to the
+login page. Fedora's five-minute interval stays unchanged.
+
+Run `nmcli networking connectivity check` to test the connection. If it reports
+`portal` on a working network, check whether NeverSSL's HTML still starts with
+the text in [90-connectivity-neverssl.conf](system_files/usr/lib/NetworkManager/conf.d/90-connectivity-neverssl.conf).
+
+## MikroTik WinBox
+
+Both images include [WinBox](https://mikrotik.com/download/winbox) for managing
+RouterOS devices. Open **WinBox** from the application launcher or run `winbox`.
+The [build script](build_files/shared/45-winbox.sh) verifies the Linux archive
+against a pinned SHA-256 checksum. Update the version and checksum together
+when upgrading WinBox.
+
+A per-user installation can take precedence over the image. Run `/usr/bin/winbox`
+to launch the image copy directly.
+
 ## Wake-on-LAN
 
 The NVIDIA desktop image enables wake on magic packets by default for wired
