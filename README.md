@@ -9,6 +9,54 @@ Personal Aurora DX images, built from one Containerfile:
 
 Shared changes go in `build_files/shared/`, per-machine changes in `build_files/variants/`, config files in `system_files/`.
 
+## Dell Latitude 5450 biometrics
+
+Only the Intel laptop image includes these packages. Boot the updated image
+before setup. Enrollment is local to the laptop. The image keeps Aurora's
+password and PAM configuration and includes both SELinux policies.
+
+### Face unlock
+
+Run `irlume doctor`, then `irlume tui`. Check that **Cameras** shows the
+integrated RGB and IR pair, enroll under **Faces**, and use **Test
+authentication for this account** before changing login settings.
+The OBS virtual camera can change the device numbers.
+
+Preview the changes with `sudo irlume login enable`. The default plan covers
+both Plasma Login and the lock screen. Run `sudo irlume login enable --apply`
+only if you want both. Leave the password field empty and press Enter to
+request a scan, or type your password as usual. Keep sudo, application
+prompts and wallet integration off during testing. To undo the login changes,
+run `sudo irlume login disable --apply`. [Irlume setup guide](https://github.com/archledger/irlume/blob/main/docs/user/SETUP.md)
+
+### Fingerprint reader
+
+The Broadcom ControlVault 3+ reader (`0a5c:5865`) uses the experimental
+[libfprint-tod driver](https://copr.fedorainfracloud.org/coprs/grahamwhiteuk/libfprint-tod/).
+The [laptop build](build_files/variants/main.sh) pins the driver and firmware
+to `6.4.372_6.4.062.0` and keeps the plugin inactive until you opt in.
+
+**Activation can flash the reader firmware.** Connect AC power and keep
+the laptop awake until initialization finishes. Rolling back Aurora does
+not undo a firmware update. To activate, enroll and verify a finger, run
+the following commands in order.
+
+```bash
+sudo enable-dell-fingerprint
+fprintd-enroll
+fprintd-verify
+```
+
+Aurora's existing fingerprint settings cover the KDE lock screen and sudo.
+If initialization fails, check `journalctl -b -u fprintd` before retrying.
+To stop loading the plugin, remove its override after initialization finishes.
+
+```bash
+sudo rm /etc/systemd/system/fprintd.service.d/60-dell-cv3plus.conf
+sudo systemctl daemon-reload
+sudo systemctl restart fprintd.service
+```
+
 ## Hotspot login detection
 
 Both images use [NeverSSL](http://neverssl.com/) for NetworkManager's captive
