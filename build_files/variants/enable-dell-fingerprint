@@ -1,0 +1,33 @@
+#!/bin/bash
+# First probe can flash the controller, even before a finger is enrolled.
+set -euo pipefail
+
+if (( EUID != 0 || $# != 0 )); then
+    echo "Usage: sudo enable-dell-fingerprint" >&2
+    echo "Connect AC power first. Activation may update the reader firmware." >&2
+    exit 1
+fi
+if ! lsusb -d 0a5c:5865 >/dev/null; then
+    echo "No Dell ControlVault 3+ reader (0a5c:5865) found." >&2
+    exit 1
+fi
+
+assets=/usr/share/aurora-base-image
+firmware=/var/lib/fprint/.broadcomCv3plusFW
+override=/etc/systemd/system/fprintd.service.d/60-dell-cv3plus.conf
+
+# A second invocation must not interrupt an in-progress firmware update.
+if cmp -s "$assets/cv3plus.conf" "$override"; then
+    echo "This driver is already enabled. Check journalctl -b -u fprintd for status."
+    exit 0
+fi
+
+echo "Activating the reader. Keep AC power connected until this finishes."
+systemctl stop fprintd.service
+install -d -m0700 /var/lib/fprint "$firmware"
+install -m0644 "$assets"/cv3plus-firmware/* "$firmware/"
+restorecon -R "$firmware"
+install -Dm0644 "$assets/cv3plus.conf" "$override"
+systemctl daemon-reload
+systemd-inhibit --what=sleep:shutdown --why="Initializing Dell ControlVault" \
+    systemctl restart fprintd.service
