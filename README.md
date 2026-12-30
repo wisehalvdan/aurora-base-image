@@ -173,6 +173,29 @@ build transaction. Because the RPM package manager owns the install, Ardia's bui
 leaves it alone.
 [Linux install docs](https://ardia.dev/docs/linux)
 
+## Mailspring and MCP
+
+Both images include the native [Mailspring RPM](https://github.com/Foundry376/Mailspring/releases).
+The [shared build script](build_files/shared/35-mailspring.sh) pins the release
+and verifies its SHA-256 checksum. To upgrade, update the pin and checksum
+and rebuild the images.
+
+Set up [Mailspring's MCP server](https://www.getmailspring.com/docs/connect-ai-assistants-with-mcp)
+separately on each machine after booting the updated image.
+
+1. Open Mailspring and sign in to your mail accounts. Go to
+   **Preferences → MCP Server**, turn on **Enable MCP Server** and check
+   for **Running**.
+2. Start with **Read Only** and limit access to the accounts and folders you
+   want your assistant to see. Choose **Organize & Draft** if you want it to
+   prepare replies and attach local files without sending mail.
+3. Use **Quick Setup** for a supported client. For T3 Code or another HTTP
+   client, use the endpoint shown under **Connection** (normally
+   `http://127.0.0.1:2587/mcp`) and set the `Authorization` header to
+   `Bearer <token>`. Keep each machine's token out of the image and Git.
+4. Keep Mailspring running. Start a new chat and ask the assistant to list
+   the connected mail accounts. Check **Activity Log** for `list_accounts`.
+
 ## Rex server
 
 Both images include the Rex server and CLI from the signed upstream `preview`
